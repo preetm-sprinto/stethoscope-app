@@ -1,0 +1,85 @@
+# Throwaway check for the Windows screen-lock PR: sets lock scenarios up on a
+# Windows runner and compares the real resolvers before (dev) and after (PR).
+# Lives on its own branch only; not meant to be merged.
+name: Screen lock (Windows)
+
+on:
+  push:
+    branches: [preetm/dr-sprinto/screen-lock-windows-ci]
+  workflow_dispatch:
+
+env:
+  BASE_REF: dev
+  PR_REF: preetm/dr-sprinto/screen-lock-windows
+
+jobs:
+  screen-lock:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      # install scripts patch react-scripts and rebuild native modules for
+      # Electron; the resolvers need neither
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+
+      - name: Check out before (dev) and after (PR)
+        shell: bash
+        run: |
+          git fetch -q origin "$BASE_REF" "$PR_REF"
+          mkdir -p _t/dev _t/pr out
+          git archive "origin/$BASE_REF" src | tar -x -C _t/dev
+          git archive "origin/$PR_REF" src scripts | tar -x -C _t/pr
+          {
+            echo "## Screen lock on Windows"
+            echo "- before: \`$BASE_REF\` @ $(git rev-parse --short "origin/$BASE_REF")"
+            echo "- after: \`$PR_REF\` @ $(git rev-parse --short "origin/$PR_REF")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Machine
+        shell: powershell
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cs = Get-CimInstance Win32_ComputerSystem
+          "- $($os.Caption) $($os.Version), $($cs.Model), PCSystemType $($cs.PCSystemType), user $env:USERNAME" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          powercfg /a
+          powercfg /qh SCHEME_CURRENT SUB_NONE CONSOLELOCK
+          $global:LASTEXITCODE = 0
+
+      - name: Probe (Full Language)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File _t\pr\scripts\windows-screen-lock-probe.ps1 | Out-Null
+          Copy-Item "$env:TEMP\screen-lock-probe.txt" out\probe-full-language.txt
+          Get-Content out\probe-full-language.txt
+          $global:LASTEXITCODE = 0
+
+      - name: Probe (Constrained Language)
+        shell: powershell
+        run: |
+          $env:__PSLockdownPolicy = '4'
+          powershell -NoProfile -ExecutionPolicy Bypass -File _t\pr\scripts\windows-screen-lock-probe.ps1 | Out-Null
+          Remove-Item Env:__PSLockdownPolicy
+          Copy-Item "$env:TEMP\screen-lock-probe.txt" out\probe-constrained-language.txt
+          $mode = Select-String -Path out\probe-constrained-language.txt -Pattern '^languageMode:' | Select-Object -First 1
+          "- probe under lockdown: $($mode.Line)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          Select-String -Path out\probe-constrained-language.txt -Pattern '^error:' | ForEach-Object { $_.Line }
+          $global:LASTEXITCODE = 0
+
+      - name: Scenarios
+        shell: powershell
+        run: .\.github\screen-lock-windows-test\scenarios.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-lock-windows
+          path: out/
