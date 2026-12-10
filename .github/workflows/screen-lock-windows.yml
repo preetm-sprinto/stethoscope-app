@@ -68,9 +68,13 @@ jobs:
       - name: Probe (Constrained Language)
         shell: powershell
         run: |
-          $env:__PSLockdownPolicy = '4'
-          powershell -NoProfile -ExecutionPolicy Bypass -File _t\pr\scripts\windows-screen-lock-probe.ps1 | Out-Null
-          Remove-Item Env:__PSLockdownPolicy
+          # read from the machine environment by each new powershell.exe
+          [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', '4', 'Machine')
+          try {
+            powershell -NoProfile -ExecutionPolicy Bypass -File _t\pr\scripts\windows-screen-lock-probe.ps1 | Out-Null
+          } finally {
+            [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine')
+          }
           Copy-Item "$env:TEMP\screen-lock-probe.txt" out\probe-constrained-language.txt
           $mode = Select-String -Path out\probe-constrained-language.txt -Pattern '^languageMode:' | Select-Object -First 1
           "- probe under lockdown: $($mode.Line)" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY

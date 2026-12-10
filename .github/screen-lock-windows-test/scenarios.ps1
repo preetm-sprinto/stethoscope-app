@@ -62,14 +62,25 @@ function Scenario($name, $expected, [scriptblock]$setup, [switch]$constrained) {
     $script:failures++
     return
   }
-  # makes every powershell.exe the agent starts run in Constrained Language
-  # Mode, as on WDAC/AppLocker-managed PCs
-  if ($constrained) { $env:__PSLockdownPolicy = '4' }
+  # makes every new powershell.exe run in Constrained Language Mode, as on
+  # WDAC/AppLocker-managed PCs. PowerShell reads it from the machine
+  # environment, not from the parent process.
+  if ($constrained) {
+    [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', '4', 'Machine')
+    $mode = & powershell.exe -NoProfile -Command '$ExecutionContext.SessionState.LanguageMode'
+    Write-Host "child PowerShell language mode: $mode"
+    if ("$mode".Trim() -ne 'ConstrainedLanguage') {
+      [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine')
+      Add-Content $env:GITHUB_STEP_SUMMARY "| $name | could not force Constrained Language ($mode) | | | | **SETUP** |"
+      $script:failures++
+      return
+    }
+  }
   try {
     & node $compare $name $expected $limit
     if ($LASTEXITCODE -ne 0) { $script:failures++ }
   } finally {
-    Remove-Item Env:__PSLockdownPolicy -ErrorAction SilentlyContinue
+    if ($constrained) { [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine') }
   }
 }
 
