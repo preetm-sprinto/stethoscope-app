@@ -8,8 +8,8 @@ runner. Every desktop is a Docker image built from its distro, with:
   `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP` and `DESKTOP_SESSION` the way
   gdm, lightdm and sddm do;
 - a **D-Bus session bus**, so `gsettings`, dconf and xfconf behave as in a session;
-- on XFCE, an **X server and the locker's process** (the real xfce4-screensaver;
-  a stand-in for light-locker, see below);
+- on XFCE and COSMIC, **the locker's process** (the real xfce4-screensaver,
+  with an X server; stand-ins for light-locker and cosmic-idle, see below);
 - the desktop's **own tools** to change settings (`gsettings`, `kwriteconfig5/6`,
   `xfconf-query`, config files), as its Settings app does.
 
@@ -75,7 +75,8 @@ the workflow's matrix.
   the only check for that.
 - light-locker exits without a systemd-logind session, so `xfce-debian-12`
   runs a stand-in process with its name and path; its settings and the X
-  screen saver are real.
+  screen saver are real. cosmic-idle needs a Wayland compositor, so
+  `cosmic-fedora` does the same; its settings files are real.
 - Mint's `cinnamon.desktop` has no `DesktopNames`, so `XDG_CURRENT_DESKTOP` is
   unset there, as under a real display manager; cinnamon-session sets
   `X-Cinnamon` only later.
