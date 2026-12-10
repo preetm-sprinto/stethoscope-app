@@ -12,6 +12,8 @@ on:
 # only has this branch, and always tests the PR's latest push
 env:
   SOURCE_REPO: https://github.com/goSprinto/stethoscope-app.git
+  # where the PR branch is read from; a fork can hold unpushed fixes
+  PR_REPO: https://github.com/preetm-sprinto/stethoscope-app.git
   BASE_REF: dev
   PR_REF: preetm/dr-sprinto/screen-lock-windows
 
@@ -37,14 +39,15 @@ jobs:
       - name: Check out before (dev) and after (PR)
         shell: bash
         run: |
-          git fetch -q "$SOURCE_REPO" "$BASE_REF:refs/source/base" "$PR_REF:refs/source/pr"
+          git fetch -q "$SOURCE_REPO" "$BASE_REF:refs/source/base"
+          git fetch -q "$PR_REPO" "$PR_REF:refs/source/pr"
           mkdir -p _t/dev _t/pr out
           git archive refs/source/base src | tar -x -C _t/dev
           git archive refs/source/pr src scripts | tar -x -C _t/pr
           {
             echo "## Screen lock on Windows"
             echo "- before: \`$BASE_REF\` @ $(git rev-parse --short refs/source/base)"
-            echo "- after: \`$PR_REF\` @ $(git rev-parse --short refs/source/pr)"
+            echo "- after: \`$PR_REF\` @ $(git rev-parse --short refs/source/pr) from $PR_REPO"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Machine
