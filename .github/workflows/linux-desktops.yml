@@ -1,0 +1,76 @@
+# Runs a feature's Linux desktop scenarios (.github/linux-test) and compares
+# the base version with a PR, one job per desktop image. GitHub Actions is off
+# on goSprinto, so this runs from a fork: push this branch there, or start it
+# by hand with the inputs below.
+name: Linux desktops
+
+on:
+  workflow_dispatch:
+    inputs:
+      feature:
+        description: Folder in .github/linux-test/features
+        default: screen-lock
+      pr_ref:
+        description: Branch under test
+        default: preetm/dr-sprinto/screen-lock-linux
+      base_ref:
+        description: Branch to compare with
+        default: dev
+      pr_repo:
+        description: Repository the PR branch is read from
+        default: https://github.com/goSprinto/stethoscope-app.git
+  push:
+    branches: [preetm/dr-sprinto/linux-desktop-tests]
+
+env:
+  FEATURE: ${{ inputs.feature || 'screen-lock' }}
+  PR_REF: ${{ inputs.pr_ref || 'preetm/dr-sprinto/screen-lock-linux' }}
+  BASE_REF: ${{ inputs.base_ref || 'dev' }}
+  PR_REPO: ${{ inputs.pr_repo || 'https://github.com/goSprinto/stethoscope-app.git' }}
+  BASE_REPO: https://github.com/goSprinto/stethoscope-app.git
+
+jobs:
+  desktops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop:
+          - gnome-ubuntu-24.04
+          - gnome-debian-12
+          - kde-plasma5-kubuntu-24.04
+          - kde-plasma6-kali
+          - cinnamon-mint-22
+          - mate-ubuntu-24.04
+          - xfce-xubuntu-24.04
+          - xfce-debian-12
+          - cosmic-fedora
+          - lxqt-debian-12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      # install scripts patch react-scripts and rebuild native modules for
+      # Electron; the resolvers need neither
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+
+      - name: Scenarios
+        run: .github/linux-test/run.sh "$FEATURE" "${{ matrix.desktop }}"
+
+      - name: Summary
+        if: always()
+        run: cat .linux-test-work/out/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ env.FEATURE }}-${{ matrix.desktop }}
+          path: .linux-test-work/out/

@@ -39,3 +39,6 @@ latest/
 
 *.log
 *-audit.json
+
+# Linux desktop test harness output (.github/linux-test/run.sh)
+/.linux-test-work
