@@ -1,7 +1,7 @@
 # One scan per tree per scenario; each result is one JSON line in out\results.tsv
 $ErrorActionPreference = 'Continue'
 $root = (Get-Location).Path
-$env:DEBUG_KMD = 'bitlocker,antivirus'
+$env:DEBUG_KMD = 'bitlocker'
 Get-ChildItem _t\pr\bitlocker-status | Select-Object Name, Length | Format-Table | Out-String | Write-Host
 $results = Join-Path $root 'out\results.tsv'
 $os = Get-CimInstance Win32_OperatingSystem
@@ -18,10 +18,13 @@ function Scan($scenario) {
 Scan 'as-is'
 
 # 2. bitlocker-status.exe missing from the install
-foreach ($t in 'base', 'pr') { Rename-Item "_t\$t\bitlocker-status\bitlocker-status.exe" 'bitlocker-status.exe.off' }
+# every copy, including the checkout's own: the reader found that one before
+$exes = @('bitlocker-status\bitlocker-status.exe', '_t\base\bitlocker-status\bitlocker-status.exe', '_t\pr\bitlocker-status\bitlocker-status.exe')
+foreach ($e in $exes) { Rename-Item $e 'bitlocker-status.exe.off' }
+Get-ChildItem -Recurse -Filter bitlocker-status.exe -ErrorAction SilentlyContinue | ForEach-Object { "still present: $($_.FullName)" } | Write-Host
 Get-ChildItem _t\pr\bitlocker-status | Select-Object Name | Format-Table | Out-String | Write-Host
 Scan 'no-bitlocker-status'
-foreach ($t in 'base', 'pr') { Rename-Item "_t\$t\bitlocker-status\bitlocker-status.exe.off" 'bitlocker-status.exe' }
+foreach ($e in $exes) { Rename-Item "$e.off" 'bitlocker-status.exe' }
 
 # 3. powershell not on PATH (it is also what the batched reads run)
 $savedPath = $env:PATH
