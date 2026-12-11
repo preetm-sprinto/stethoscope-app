@@ -1,0 +1,48 @@
+# Throwaway check for PI-21032 (goSprinto/stethoscope-app#116): runs one full
+# scan from the base branch ("before") and from the PR ("after") on a real
+# Windows runner, as is and with a command missing. Fork-only; not for merging.
+name: Fail-soft readers (Windows)
+
+on:
+  push:
+    branches: [preetm/dr-sprinto/fail-soft-windows-ci]
+  workflow_dispatch:
+
+env:
+  SOURCE_REPO: https://github.com/goSprinto/stethoscope-app.git
+  BASE_REF: preetm/dr-sprinto/improvements
+  PR_REF: preetm/fail-soft-readers-157d8f
+
+jobs:
+  scan:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+      - name: Check out before and after
+        shell: bash
+        run: |
+          git fetch -q "$SOURCE_REPO" "$BASE_REF:refs/source/base" "$PR_REF:refs/source/pr"
+          mkdir -p _t/base _t/pr out
+          for t in base pr; do
+            git archive refs/source/$t src schema.graphql package.json bitlocker-status | tar -x -C _t/$t
+          done
+          {
+            echo "## Fail-soft readers on Windows"
+            echo "- before: \`$BASE_REF\` @ $(git rev-parse --short refs/source/base)"
+            echo "- after: \`$PR_REF\` @ $(git rev-parse --short refs/source/pr)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Scenarios
+        shell: powershell
+        run: .\.github\fail-soft-test\scenarios.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fail-soft-windows
+          path: out/
