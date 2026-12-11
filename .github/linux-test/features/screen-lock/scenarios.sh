@@ -10,6 +10,8 @@ scenarios_gnome() {
   scenario lock-off -1 gsettings set org.gnome.desktop.screensaver lock-enabled false
   scenario lock-screen-disabled -1 gsettings set org.gnome.desktop.lockdown disable-lock-screen true
 }
+# Unity 7 reads the same keys and locks by the same rule
+scenarios_unity() { scenarios_gnome; }
 gnome_set() {
   gsettings set org.gnome.desktop.session idle-delay "$1" &&
     gsettings set org.gnome.desktop.screensaver lock-delay "$2"

@@ -38,6 +38,7 @@ jobs:
       matrix:
         desktop:
           - gnome-ubuntu-24.04
+          - unity-ubuntu-24.04
           - gnome-debian-12
           - kde-plasma5-kubuntu-24.04
           - kde-plasma6-kali

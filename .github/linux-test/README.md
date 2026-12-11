@@ -19,6 +19,7 @@ resolvers from both versions and checks the PR's answer.
 | Image | Distro, desktop |
 |---|---|
 | gnome-ubuntu-24.04 | Ubuntu 24.04, GNOME 46 with Ubuntu's defaults |
+| unity-ubuntu-24.04 | Ubuntu Unity 24.04, Unity 7.7 with its defaults |
 | gnome-debian-12 | Debian 12, GNOME 43 |
 | kde-plasma5-kubuntu-24.04 | Kubuntu 24.04, Plasma 5.27 |
 | kde-plasma6-kali | Kali rolling, Plasma 6 |
