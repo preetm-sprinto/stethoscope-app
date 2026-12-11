@@ -92,6 +92,11 @@ const POLICY = {
     else outcome = "reported";
   }
 
+  // raw reader output, for the scripts named in DEBUG_KMD (comma-separated)
+  const raw = {};
+  for (const name of (process.env.DEBUG_KMD || "").split(",").filter(Boolean)) {
+    try { raw[name] = await kmd(name, context); } catch (e) { raw[name] = `THREW ${e.message}`; }
+  }
   const pick = (o, keys) => keys.reduce((acc, k) => ({ ...acc, [k]: o ? o[k] : undefined }), {});
   process.stdout.write(JSON.stringify({
     outcome,
@@ -99,6 +104,7 @@ const POLICY = {
     validate: pick(validate, ["status", "osVersion", "diskEncryption", "screenLock", "screenIdle", "antivirus"]),
     device: pick(device, ["deviceId", "deviceName", "distroName", "osVersion", "screenLockDelay"]),
     unreadable,
+    raw,
     log: logged.filter((l) => /reader:|unreadable|TypeError|Cannot/.test(l)).slice(0, 12),
   }) + "\n");
   process.exit(0);

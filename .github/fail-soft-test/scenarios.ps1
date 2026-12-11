@@ -1,6 +1,8 @@
 # One scan per tree per scenario; each result is one JSON line in out\results.tsv
 $ErrorActionPreference = 'Continue'
 $root = (Get-Location).Path
+$env:DEBUG_KMD = 'bitlocker,antivirus'
+Get-ChildItem _t\pr\bitlocker-status | Select-Object Name, Length | Format-Table | Out-String | Write-Host
 $results = Join-Path $root 'out\results.tsv'
 $os = Get-CimInstance Win32_OperatingSystem
 "- $($os.Caption) $($os.Version)" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
@@ -17,6 +19,7 @@ Scan 'as-is'
 
 # 2. bitlocker-status.exe missing from the install
 foreach ($t in 'base', 'pr') { Rename-Item "_t\$t\bitlocker-status\bitlocker-status.exe" 'bitlocker-status.exe.off' }
+Get-ChildItem _t\pr\bitlocker-status | Select-Object Name | Format-Table | Out-String | Write-Host
 Scan 'no-bitlocker-status'
 foreach ($t in 'base', 'pr') { Rename-Item "_t\$t\bitlocker-status\bitlocker-status.exe.off" 'bitlocker-status.exe' }
 
