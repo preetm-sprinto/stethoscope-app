@@ -35,7 +35,13 @@ $env:PATH = $savedPath
 # 4. Constrained Language Mode, as some company policies set it
 [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', '4', 'Machine')
 $env:__PSLockdownPolicy = '4'
-try { Scan 'constrained-language' } finally {
+try {
+  Scan 'constrained-language'
+  # BitLocker falls back to bitlocker-status.exe under Constrained Language; now make that fail too
+  foreach ($e in $exes) { Rename-Item $e 'bitlocker-status.exe.off' }
+  Scan 'constrained-no-bitlocker-exe'
+  foreach ($e in $exes) { Rename-Item "$e.off" 'bitlocker-status.exe' }
+} finally {
   [Environment]::SetEnvironmentVariable('__PSLockdownPolicy', $null, 'Machine')
   Remove-Item Env:__PSLockdownPolicy -ErrorAction SilentlyContinue
 }
