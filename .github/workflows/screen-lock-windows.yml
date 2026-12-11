@@ -15,7 +15,7 @@ env:
   # where the PR branch is read from; a fork can hold unpushed fixes
   PR_REPO: https://github.com/goSprinto/stethoscope-app.git
   BASE_REF: dev
-  PR_REF: preetm/dr-sprinto/screen-lock-windows
+  PR_REF: preetm/dr-sprinto/improvements
 
 jobs:
   screen-lock:
