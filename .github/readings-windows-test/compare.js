@@ -16,6 +16,7 @@ for (const who of ["admin", "standard"]) for (const s of ["as-is", "inactivity-6
   lines.push(`\n### ${who} / ${s} (${lang})`, groups.split(/\r?\n/).slice(0, 3).join(", "));
   for (const t of Object.keys(r)) lines.push(`- ${t}: ${r[t].outcome} | ${JSON.stringify(r[t].validate)} | lock ${d(t).screenLockDelay} | serial ${d(t).hardwareSerial} | model ${d(t).hardwareModel} | unreadable ${JSON.stringify(r[t].unreadable)} | errors ${JSON.stringify(r[t].errors)}`);
   lines.push("", "```json", JSON.stringify(d("pr").readings), "```");
+  lines.push("", "```", read(`${p}.av.txt`).trim().slice(0, 600), "```");
   const isAdmin = /S-1-5-32-544/.test(groups);
   check(n + "account type", isAdmin === (who === "admin"), groups);
   check(n + "language mode", (lang === "ConstrainedLanguage") === (s === "constrained"), lang);
