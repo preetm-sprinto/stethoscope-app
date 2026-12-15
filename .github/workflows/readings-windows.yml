@@ -1,0 +1,51 @@
+# Throwaway check for goSprinto/stethoscope-app#119: scans a real Windows
+# runner with 4.0.8, the PR's base and the PR, as an admin and as a standard
+# user, and compares them. Fork-only; not for merging.
+name: Readings (Windows, standard user)
+
+on:
+  push:
+    branches: [preetm/dr-sprinto/readings-windows-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REPO: https://github.com/goSprinto/stethoscope-app.git
+  V408_SHA: 6f34ceedfa418fe6d5e543168050fb788b631123
+  BASE_REF: preetm/dr-sprinto/improvements
+  PR_REF: preetm/readings-block-252b27
+
+jobs:
+  scan:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
+      - name: Check out the three versions
+        shell: bash
+        run: |
+          git fetch -q "$SOURCE_REPO" "$V408_SHA:refs/source/v408" "$BASE_REF:refs/source/base" "$PR_REF:refs/source/pr"
+          for t in v408 base pr; do
+            mkdir -p _t/$t
+            git archive refs/source/$t src schema.graphql package.json bitlocker-status | tar -x -C _t/$t
+            echo "- $t: $(git rev-parse --short refs/source/$t)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Scan
+        shell: powershell
+        run: .\.github\readings-windows-test\scenarios.ps1
+      - name: Compare
+        shell: bash
+        run: node .github/readings-windows-test/compare.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readings-windows
+          path: out/
